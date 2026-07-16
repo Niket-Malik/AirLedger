@@ -24,5 +24,8 @@ if "%HAS_NPM%"=="1" (
 
 echo AirLedger is starting...
 if "%HAS_PY%"=="1" echo Backend: http://localhost:5000
-if "%HAS_NPM%"=="1" echo Frontend: http://localhost:5173
-pause
+if "%HAS_NPM%"=="1" (
+    echo Frontend: http://localhost:5173
+    timeout /t 3 /nobreak >nul
+    start http://localhost:5173
+)
