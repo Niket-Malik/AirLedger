@@ -19,9 +19,9 @@ def add_cors(response):
     response.headers['Access-Control-Allow-Methods'] = 'GET,POST,OPTIONS'
     return response
 
-@app.route('/', defaults={'path': ''}, methods=['OPTIONS'])
-@app.route('/<path:path>', methods=['OPTIONS'])
-def options_handler(path):
+@app.route('/', defaults={'_path': ''}, methods=['OPTIONS'])
+@app.route('/<path:_path>', methods=['OPTIONS'])
+def options_handler(_path):
     return jsonify({}), 200
 
 # ─── Load models ─────────────────────────────────────────────────────────────
@@ -56,7 +56,7 @@ def categorize_aqi(aqi):
             return label, color
     return 'Severe', '#7c3aed'
 
-def get_recommendations(aqi, risk):
+def get_recommendations(aqi):
     """Generate contextual pollution control recommendations."""
     recs = []
     if aqi > 300:
@@ -113,7 +113,7 @@ def predict():
         risk_prob = classifier.predict_proba(input_scaled)[0].tolist()
 
         category, cat_color = categorize_aqi(aqi)
-        recs = get_recommendations(aqi, risk)
+        recs = get_recommendations(aqi)
 
         return jsonify({
             'aqi':          round(aqi, 1),

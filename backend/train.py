@@ -10,7 +10,7 @@ import joblib
 import json
 import os
 from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import StandardScaler, LabelEncoder
+from sklearn.preprocessing import StandardScaler
 from sklearn.ensemble import RandomForestRegressor, RandomForestClassifier, GradientBoostingRegressor
 from sklearn.linear_model import LinearRegression, LogisticRegression
 from sklearn.metrics import (mean_absolute_error, r2_score, mean_squared_error,
@@ -28,15 +28,9 @@ FEATURES = ['pm25', 'pm10', 'no2', 'so2', 'co',
 TARGET_REG   = 'aqi'
 TARGET_CLASS = 'risk_level'
 
-LOCATION_MAP = {
-    'Anand Vihar': 0, 'ITO': 1, 'RK Puram': 2, 'Rohini': 3,
-    'Dwarka': 4, 'Noida': 5, 'Gurugram': 6
-}
-
 def load_and_prepare():
     df = pd.read_csv(DATA_PATH)
     df = df.dropna()
-    df['location_enc'] = df['location'].map(LOCATION_MAP).fillna(0).astype(int)
     feats = FEATURES  # location omitted to keep inference simpler
     X = df[feats]
     y_reg   = df[TARGET_REG]
@@ -114,16 +108,6 @@ def main():
     if hasattr(reg_model, 'feature_importances_'):
         feat_importance = dict(zip(FEATURES, reg_model.feature_importances_.round(4).tolist()))
 
-    # Monthly averages for dashboard
-    df['month_name'] = pd.to_datetime(df['date']).dt.strftime('%b')
-    monthly = df.groupby('month')['aqi'].mean().round(1).to_dict()
-
-    # Risk distribution
-    risk_dist = df['risk_level'].value_counts().sort_index().to_dict()
-
-    # Location averages
-    loc_avg = df.groupby('location')['aqi'].mean().round(1).to_dict()
-
     # Save artefacts
     joblib.dump(reg_model, os.path.join(MODEL_DIR, 'aqi_regressor.joblib'))
     joblib.dump(cls_model, os.path.join(MODEL_DIR, 'risk_classifier.joblib'))
@@ -135,10 +119,6 @@ def main():
         'classification_results': {k: {'accuracy': v['accuracy']} for k,v in cls_results.items()},
         'confusion_matrix': conf_matrix,
         'feature_importance': feat_importance,
-        'monthly_avg_aqi': monthly,
-        'risk_distribution': risk_dist,
-        'location_avg_aqi': loc_avg,
-        'location_map': LOCATION_MAP,
     }
     with open(os.path.join(MODEL_DIR, 'meta.json'), 'w') as f:
         json.dump(meta, f, indent=2)

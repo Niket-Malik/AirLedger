@@ -13,7 +13,6 @@ async function request(path, options = {}) {
 }
 
 export const api = {
-  health:    ()       => request('/api/health'),
   dashboard: ()       => request('/api/dashboard'),
   modelInfo: ()       => request('/api/model-info'),
   predict:   (body)   => request('/api/predict',  { method: 'POST', body: JSON.stringify(body) }),
