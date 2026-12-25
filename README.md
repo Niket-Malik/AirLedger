@@ -1,202 +1,185 @@
 # AirLedger
 
-AirLedger is a comprehensive, machine-learning-powered Air Quality Index (AQI) prediction and risk analysis platform. Designed to offer real-time insights, multi-day forecasting, and actionable policy recommendations, it bridges the gap between raw environmental data and public health mitigation strategies.
+AirLedger is a full-stack air quality analysis application developed as a Semester 4 B.Tech academic project at JIIT. It applies machine learning to environmental parameters to estimate the Air Quality Index (AQI), classify pollution risk, and explore historical Delhi-NCR air quality patterns through an interactive web dashboard.
 
-The project features a **Python (Flask) Backend** handling machine learning operations, data aggregation, and model serving, coupled with a highly interactive **React (Vite) Frontend** built with Tailwind CSS and Recharts for premium data visualization.
+## Features
 
----
+- **AQI prediction** from 13 pollutant, weather, and temporal features, with seasonal presets and colour-coded AQI categories.
+- **Risk classification** into Safe, Moderate, and High Risk, with predicted class probabilities.
+- **Pollution budget** showing whether AQI exceeds the application's reference limit of 100 and by how much, with rule-based pollution control recommendations.
+- **Seven-day simulated forecast** based on user-supplied atmospheric conditions and varying daily inputs to the trained models.
+- **Historical dashboard** with summary statistics, recent AQI trends, monthly averages, location comparisons, and risk distribution.
+- **Model insights** with model comparisons, evaluation metrics, a confusion matrix, and feature importance when available from the selected regressor.
 
-## 🌟 Comprehensive Feature Set
+## Technology stack
 
-### 1. Advanced AQI Prediction Engine
-- Takes in a robust set of 13 features: Pollutants (`PM2.5`, `PM10`, `NO2`, `SO2`, `CO`), Weather conditions (`Temperature`, `Humidity`, `Wind Speed`, `Rainfall`, `Visibility`), and Temporal data (`Month`, `Day of the Week`, `Is Weekend`).
-- Returns a precise, continuous AQI value using trained regression models.
-- Predicts AQI category (Good, Satisfactory, Moderate, Poor, Very Poor, Severe) with intuitive color coding.
+| Component | Technology |
+| --- | --- |
+| Frontend | React 18, Vite, Tailwind CSS, React Router, Lucide React |
+| API | Python, Flask |
+| Data processing and ML | Pandas, NumPy, Scikit-learn, Joblib |
+| Data visualization | Recharts, SVG AQI gauge |
+| Data and artifacts | CSV, Joblib, JSON |
 
-### 2. Multi-Class Risk Classification
-- Along with the raw AQI value, a separate classification model runs in parallel to categorize the situation into three actionable Risk Levels: **Safe**, **Moderate**, and **High Risk**.
-- Calculates and displays the exact probability percentages for each risk class, offering transparency into the model's confidence.
+## Architecture
 
-### 3. Contextual Actionable Recommendations
-- Dynamically generates priority-based (High, Medium, Low, Info) pollution control advisories depending on the severity of the predicted AQI.
-- **High Risk (>300):** Suggests aggressive measures like Odd-Even vehicle schemes, halting construction, Work-From-Home advisories, and banning stubble burning.
-- **Moderate Risk (>200):** Suggests traffic signal optimization, water sprinklers, and increased public transport.
-- **Lower Risk:** Suggests promoting cycling, greening drives, and continued monitoring.
+The React frontend sends environmental inputs to the Flask REST API and renders its JSON responses. The backend loads the saved scaler and models for inference, reads the bundled dataset to aggregate historical analytics, and serves training metrics from `model/meta.json`.
 
-### 4. Pollution Budgeting
-- Compares the predicted AQI against a "safe limit" threshold (AQI = 100).
-- Calculates the "overshoot" or exact amount by which the environment exceeds the safe carrying capacity, making the concept of pollution easier to understand as a depleted budget.
+| API endpoint | Purpose |
+| --- | --- |
+| `GET /api/health` | Backend status |
+| `GET /api/dashboard` | Historical aggregates and charts |
+| `POST /api/predict` | AQI, risk, probabilities, budget and recommendations |
+| `POST /api/forecast` | Seven simulated daily projections |
+| `GET /api/model-info` | Model evaluation results and feature metadata |
 
-### 5. 7-Day Forecasting
-- Simulates a 7-day AQI forecast utilizing base environmental parameters, seasonal variations, and realistic atmospheric noise modeling.
-- Returns daily projected AQI, risk levels, and color-coded categories for the upcoming week.
+## Machine-learning workflow
 
-### 6. Interactive Analytics Dashboard
-- **Trend Analysis:** 60-day historical moving average line charts.
-- **Monthly Insights:** Bar charts showcasing the month-by-month average AQI throughout the year.
-- **Spatial / Location Analysis:** Compares historical AQI averages across different geographic locations/stations.
-- **Risk Distribution:** Donut charts illustrating the proportion of Safe, Moderate, and High-Risk days in the historical dataset.
-- **Key Stats:** Overall statistics including Average AQI, Maximum/Minimum AQI, Total High Risk days, and Safe days.
+1. **Dataset.** `backend/data/delhi_aqi_data.csv` contains 1,095 dated observations from seven Delhi-NCR locations, covering January 2022 to December 2024. Its original collection source is unspecified in the repository.
+2. **Features.** PM2.5, PM10, NO2, SO2, CO, temperature, humidity, wind speed, rainfall, visibility, month, day of week, and weekend indicator. The targets are `aqi` and `risk_level`.
+3. **Preprocessing.** `train.py` drops rows with missing values, scales the input columns using `StandardScaler`, and creates an 80/20 train/test split with a fixed random seed.
+4. **Model training and selection.** Linear Regression, Random Forest Regressor, and Gradient Boosting Regressor are evaluated using R². Logistic Regression and Random Forest Classifier are evaluated using accuracy. The best models and fitted scaler are serialized with Joblib.
+5. **Inference.** The API scales new inputs, predicts continuous AQI (limited to 0–500), and separately predicts risk and class probabilities. The forecast uses the same models with derived pollutant values, upcoming dates, and random baseline variations.
 
-### 7. Model Insights & Transparency (XAI)
-- Dedicated page for Model evaluation and Explainable AI (XAI).
-- Exposes internal evaluation metrics for regression (R², RMSE, MAE) and classification (Accuracy, precision, recall).
-- Visualizes the **Confusion Matrix** to show True Positives vs. False Positives.
-- Displays **Feature Importance** rankings, explaining exactly which variables (e.g., PM2.5, Temperature) have the highest weight in determining the final AQI.
+The bundled artifacts select the following models. These are the saved evaluation results displayed in the application.
 
-### 8. Automated Setup & Zero-Config Run Script
-- Included `run.bat` batch script detects whether Python and Node.js are installed.
-- Automatically handles the creation of virtual environments, dependency installation, dynamic model training (if models are missing), and simultaneous spin-up of both Backend and Frontend servers with colored terminal output.
+| Task | Selected model | Evaluation |
+| --- | --- | --- |
+| AQI regression | Linear Regression | R² 0.9914 · MAE 7.93 · RMSE 10.35 |
+| Risk classification | Random Forest Classifier | Accuracy 94.52% |
 
----
+## Getting started
 
-## 🛠️ Technology Stack
+### Prerequisites
 
-### Backend (Machine Learning & API)
-- **Python 3.x**
-- **Flask:** REST API framework serving predictions and stats.
-- **Pandas & NumPy:** Data wrangling, preprocessing, and numerical transformations.
-- **Scikit-Learn:** Machine learning library used for building models, scaling features, and calculating metrics.
-- **Joblib:** Fast serialization of trained models and scalers.
+- Windows (tested on Windows 11)
+- Python 3.12 (fresh setup tested) or 3.14 ([official Windows downloads](https://www.python.org/downloads/windows/))
+- Node.js 24, including npm ([official downloads](https://nodejs.org/en/download))
+- [Git for Windows](https://git-scm.com/install/windows) if cloning the repository
 
-### Frontend (UI & Data Visualization)
-- **React 18:** Component-based UI library.
-- **Vite:** Next-generation frontend tooling and bundler for fast HMR.
-- **Tailwind CSS:** Utility-first CSS framework for custom, premium, responsive styling.
-- **Recharts:** Composable charting library built on React components.
-- **React Router DOM:** Client-side routing for navigating between Dashboard, Predict, Forecast, and Model views.
-- **Lucide React:** Beautiful and consistent iconography.
+Install Python and enable its PATH option, then install Node.js using the Windows installer with npm. Open a new PowerShell window and verify the installations.
 
----
+```powershell
+python --version
+node --version
+npm.cmd --version
+```
 
-## 🧠 Machine Learning Architecture
+### First-time setup
 
-The system trains multiple algorithms automatically to find the best fit, evaluating them on the `delhi_aqi_data.csv` dataset.
+1. Clone the repository and enter the project root.
 
-1. **Regression Models (For continuous AQI prediction):**
-   - Evaluates: *Linear Regression, Random Forest Regressor, Gradient Boosting Regressor.*
-   - Selects the best performing model based on R² Score.
+   ```powershell
+   git clone https://github.com/Niket-Malik/AirLedger.git
+   cd AirLedger
+   ```
 
-2. **Classification Models (For Risk Level classification):**
-   - Evaluates: *Logistic Regression, Random Forest Classifier.*
-   - Selects the model with the highest Accuracy score.
+   Alternatively, choose **Code > Download ZIP** on the [GitHub repository](https://github.com/Niket-Malik/AirLedger), extract it, and open the folder containing `run.bat`, `backend`, and `frontend`.
 
-3. **Preprocessing:**
-   - Automatically handles missing values.
-   - Applies `StandardScaler` to normalize the 13-dimensional input vectors before passing them to models.
+2. Prepare the backend's virtual environment with the version of scikit-learn used by the bundled model artifacts. A newer version can fail to load the saved classifier.
 
----
+   ```powershell
+   python -m venv backend\venv
+   .\backend\venv\Scripts\python.exe -m pip install -r backend\requirements.txt "scikit-learn==1.9.0"
+   ```
 
-## 📂 Project Structure
+   The commands use the Python interpreter in `backend/venv` directly, so manual activation is unnecessary. The launcher activates this same environment when it starts the backend.
+
+3. Double-click `run.bat` in File Explorer or run it from the project root.
+
+   ```powershell
+   .\run.bat
+   ```
+
+4. The launcher creates the virtual environment if absent, checks the Python requirements, runs `train.py` if `aqi_regressor.joblib` is missing, and installs frontend packages if `frontend/node_modules` is absent. The repository already includes the trained model artifacts.
+5. The launcher opens separate Backend and Frontend command windows and attempts to open the browser. Wait for both servers to finish starting, then visit the following addresses.
+
+   - Frontend — [http://localhost:5173](http://localhost:5173)
+   - Backend health check — [http://localhost:5000/api/health](http://localhost:5000/api/health)
+
+   A successful health check returns `"status": "ok"`, and the frontend opens the Pollution Dashboard with its statistics and charts. Keep both server windows open while using AirLedger.
+
+### How to run again
+
+Open the existing AirLedger project folder, double-click `run.bat`, and visit [http://localhost:5173](http://localhost:5173). The launcher runs `pip install -r requirements.txt` in the virtual environment without requesting upgrades, so the compatible scikit-learn version installed during setup is reused. Frontend dependencies are installed only when `node_modules` is absent. The saved models are reused while `backend/model/aqi_regressor.joblib` exists.
+
+To stop the app, press Ctrl+C in the Frontend and Backend server windows (confirm the batch-job prompt if shown). Close those windows and run the launcher again when needed.
+
+### Model compatibility troubleshooting
+
+If the backend reports an `InconsistentVersionWarning` or a tree constructor error while loading the bundled classifier, stop the servers. From the project root, install the compatible version in the existing backend environment and verify it.
+
+```powershell
+.\backend\venv\Scripts\python.exe -m pip install "scikit-learn==1.9.0"
+.\backend\venv\Scripts\python.exe -c "import sklearn; print(sklearn.__version__)"
+```
+
+The version should be `1.9.0`. Launch `run.bat` again. If the virtual environment is missing, complete [first-time setup](#first-time-setup) first.
+
+### Manual startup (Windows PowerShell)
+
+From the project root, set up and start the backend.
+
+```powershell
+cd backend
+if (-not (Test-Path .\venv\Scripts\python.exe)) { python -m venv venv }
+.\venv\Scripts\python.exe -m pip install -r requirements.txt "scikit-learn==1.9.0"
+.\venv\Scripts\python.exe app.py
+```
+
+If model artifacts are missing, run `.\venv\Scripts\python.exe train.py` from `backend` before starting `app.py`. The training script regenerates all model artifacts. Use the bundled models when present.
+
+Open a second PowerShell window at the project root, then start the frontend.
+
+```powershell
+cd frontend
+npm.cmd install
+npm.cmd run dev
+```
+
+For subsequent manual runs with dependencies already installed, execute only the final server-start command in each directory. See the [user guide](docs/USER_GUIDE.md) for application walkthroughs and troubleshooting.
+
+## Application screenshots
+
+**Pollution dashboard** — historical summary, trend, risk distribution, monthly and location analytics.
+
+![Live AirLedger dashboard with historical AQI charts](docs/screenshots/dashboard.png)
+
+**AQI prediction** — winter preset with predicted AQI, risk probabilities, budget and recommendations.
+
+![Live AQI prediction result showing 344.6 AQI and High Risk](docs/screenshots/aqi-prediction-result.png)
+
+**Seven-day forecast** — simulated projections for a winter baseline.
+
+![Live seven-day simulated forecast showing daily AQI and risk](docs/screenshots/seven-day-forecast.png)
+
+**Model insights** — saved evaluation metrics and risk classification confusion matrix.
+
+![Live model insights showing regression and classification metrics](docs/screenshots/model-insights.png)
+
+The [user guide](docs/USER_GUIDE.md) also includes the prediction input interface.
+
+## Project structure
 
 ```text
 AirLedger/
-│
-├── run.bat                 # 1-Click Startup & Setup script for Windows
-├── README.md               # Project Documentation
-│
-├── backend/                # Python / Flask / ML Directory
-│   ├── app.py              # Main Flask REST API application
-│   ├── train.py            # ML Training pipeline script
-│   ├── requirements.txt    # Python dependencies
-│   ├── data/
-│   │   └── delhi_aqi_data.csv # Raw historical dataset
-│   └── model/              # Auto-generated folder containing trained artifacts
-│       ├── aqi_regressor.joblib
-│       ├── risk_classifier.joblib
-│       ├── scaler.joblib
-│       └── meta.json       # Metrics and feature importances
-│
-└── frontend/               # React / Vite Directory
-    ├── package.json        # Node dependencies and scripts
-    ├── tailwind.config.js  # UI Theme configuration
-    ├── vite.config.js      # Vite configuration
-    └── src/
-        ├── App.jsx         # Main router and layout
-        ├── main.jsx        # React entry point
-        ├── index.css       # Global CSS and Tailwind directives
-        ├── components/     # Reusable UI components (Sidebar, etc.)
-        └── pages/          # Application views
-            ├── Dashboard.jsx
-            ├── Predict.jsx
-            ├── Forecast.jsx
-            └── ModelInsights.jsx
+├── run.bat                 # Windows setup and launcher
+├── README.md
+├── backend/
+│   ├── app.py              # Flask API and inference
+│   ├── train.py            # Model training and evaluation
+│   ├── requirements.txt
+│   ├── data/               # Bundled historical dataset
+│   └── model/              # Saved models, scaler and metrics
+├── frontend/
+│   ├── package.json
+│   ├── vite.config.js
+│   └── src/                # React pages, components and API client
+└── docs/
+    ├── USER_GUIDE.md
+    └── screenshots/
 ```
 
----
+## Limitations
 
-## 🚀 Installation & Setup
-
-### Method 1: The One-Click Way (Windows)
-The easiest way to start the project. Ensure you have **Python** and **Node.js** added to your system PATH.
-1. Open the project root folder.
-2. Double-click the `run.bat` file.
-3. The script will automatically:
-   - Create a Python Virtual Environment (`venv`).
-   - Install all Python dependencies from `requirements.txt`.
-   - Train the Machine Learning models using `train.py` (if not already trained).
-   - Install all Node.js dependencies using `npm install`.
-   - Start the Flask backend on `http://localhost:5000`.
-   - Start the Vite frontend on `http://localhost:5173` and open it in your default browser.
-
-### Method 2: Manual Setup
-
-#### 1. Backend Setup
-```bash
-cd backend
-python -m venv venv
-# Activate virtual environment:
-# Windows: venv\Scripts\activate
-# Mac/Linux: source venv/bin/activate
-
-pip install -r requirements.txt
-
-# Run the training script to generate models
-python train.py
-
-# Start the Flask API
-python app.py
-```
-
-#### 2. Frontend Setup
-Open a new terminal window:
-```bash
-cd frontend
-npm install
-npm run dev
-```
-Visit `http://localhost:5173` in your browser.
-
----
-
-## 🌐 API Endpoints
-
-The Flask backend exposes the following RESTful endpoints:
-
-- **`GET /api/health`**
-  - Health check endpoint. Returns API status.
-- **`GET /api/dashboard`**
-  - Returns historical aggregates, time-series trends, location averages, and risk distributions.
-- **`POST /api/predict`**
-  - **Payload:** JSON object containing 13 features (PM2.5, Temperature, etc.)
-  - **Returns:** Predicted AQI, AQI Category (Color coded), Risk Level (Safe/Moderate/High), Risk Probabilities, Contextual Recommendations, and Pollution Budget.
-- **`GET /api/model-info`**
-  - Returns evaluation metrics (R², RMSE, Accuracy), feature importance mappings, and confusion matrix data for the frontend to render.
-- **`POST /api/forecast`**
-  - **Payload:** JSON object containing base environmental parameters.
-  - **Returns:** A simulated 7-day forecast array with AQI predictions and risk categories for each upcoming day.
-
----
-
-## 🎨 UI/UX Highlights
-- **Dark "Carbon" Theme:** A modern, sleek dark mode tailored for data-heavy interfaces.
-- **Responsive Layout:** A flexible flexbox/grid layout that adapts beautifully to different screen sizes.
-- **Interactive Charts:** Hoverable, responsive Recharts components that make time-series analysis intuitive.
-- **Micro-Animations:** Smooth transitions, state changes, and hover effects for a premium feel.
-
----
-
-## 🔮 Future Enhancements (Roadmap)
-- Integration with live IoT sensors to pull real-time PM2.5 and gas levels directly into the dashboard.
-- Support for multiple cities with geographic filtering.
-- SMS/Email alert integrations for when severe AQI thresholds are breached.
+AirLedger is an academic ML demonstration. Dashboard analytics are derived from the bundled historical CSV. Predictions use the supplied inputs, and seven-day projections are randomized simulations using the calendar dates and baseline conditions. The app has no live sensor or weather-data feeds. The reported model metrics come from the internal split, with preprocessing fitted before splitting and model selection performed on the evaluation set. Dataset provenance and independent external validation are unspecified.
